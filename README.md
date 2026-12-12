@@ -1,8 +1,18 @@
 # CRF & Pemeliharaan — SIFIN (Sistem Informasi Inventaris v1.3.0)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f2942?style=for-the-badge&logo=github)](https://sryofficial14.github.io/RPL_Kelompok-3-CRF-/)
+
 Aplikasi web **Change Request Form (CRF)**, **Maintenance Log**, dan **Dokumen Pelepasan SIFIN v1.3.0** berbasis **HTML, CSS, dan JavaScript (Statis)** yang dapat dijalankan langsung melalui **GitHub Pages** maupun **browser/localhost** tanpa perlu server PHP atau MySQL.
 
 Disusun untuk memenuhi tugas **Pertemuan 14 — Pelepasan & Pemeliharaan Perangkat Lunak** mata kuliah **Rekayasa Perangkat Lunak (RPL)**, Program Studi **D3 Manajemen Informatika (PSDKU Pelalawan)**, Jurusan Teknologi Informasi, **Politeknik Negeri Padang**.
+
+---
+
+## Akses Aplikasi (Live Link)
+
+Klik tautan berikut untuk membuka aplikasi secara langsung di browser:
+
+👉 **[https://sryofficial14.github.io/RPL_Kelompok-3-CRF-/](https://sryofficial14.github.io/RPL_Kelompok-3-CRF-/)**
 
 ---
 
@@ -22,7 +32,7 @@ Disusun untuk memenuhi tugas **Pertemuan 14 — Pelepasan & Pemeliharaan Perangk
 ## Struktur Proyek
 
 ```text
-RPL_Kelompok-3-CRF--/
+RPL_Kelompok-3-CRF-/
 ├── index.html   # Antarmuka utama (Dashboard CRF, Formulir CRF, Maintenance Log, Dokumen Rilis)
 ├── style.css    # Gaya tampilan & format cetak PDF (@media print)
 ├── script.js    # Logika aplikasi, penyimpanan localStorage, cetak CRF, dan ekspor CSV
