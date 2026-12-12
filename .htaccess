@@ -1,0 +1,10 @@
+# Proteksi Direktori (Preventive Maintenance - SIFIN)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+</IfModule>
+
+<FilesMatch "\.(sql|md|env)$">
+    Require all denied
+</FilesMatch>
