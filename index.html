@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRF &amp; Pemeliharaan — SIFIN v1.3.0 (Kelompok 3)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP NAVBAR -->
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">SIFIN</div>
+        <div>
+          <div class="brand-title">Change Request Form (CRF) &amp; Pemeliharaan</div>
+          <div class="brand-sub">Sistem Informasi Inventaris v1.3.0 &bull; Kelompok 3 D3 MI PNP Pelalawan</div>
+        </div>
+      </div>
+      <nav class="nav" role="tablist" aria-label="Navigasi Utama">
+        <button class="nav-link active" data-tab="daftar" type="button">Daftar CRF</button>
+        <button class="nav-link" data-tab="form" type="button">+ Ajukan CRF</button>
+        <button class="nav-link" data-tab="maintenance" type="button">Maintenance Log</button>
+        <button class="nav-link" data-tab="rilis" type="button">Dokumen Rilis v1.3.0</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content no-print">
+    <!-- TOAST / FLASH NOTIFICATION -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: DASHBOARD & DAFTAR CRF                                -->
+    <!-- ============================================================ -->
+    <section id="tab-daftar" class="tab-panel active">
+      <div class="page-head">
+        <div>
+          <h1>Daftar Change Request Form (CRF)</h1>
+          <p class="text-muted">Pengelolaan permintaan perubahan resmi setelah baseline pada Sistem Informasi Inventaris (SIFIN) v1.3.0.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-light" id="btnExportCsv" title="Unduh daftar CRF ke format CSV">Ekspor CSV</button>
+          <button type="button" class="btn btn-primary" id="btnGoNewCr">+ Buat Permintaan Perubahan</button>
+        </div>
+      </div>
+
+      <!-- STATISTIK RINGKAS -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Pengajuan CR</div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-hint">Seluruh riwayat perubahan SIFIN</div>
+        </div>
+        <div class="stat-card stat-success">
+          <div class="stat-label">Disetujui CAB (Diterima)</div>
+          <div class="stat-value" id="statDiterima">0</div>
+          <div class="stat-hint">Masuk implementasi &amp; rilis</div>
+        </div>
+        <div class="stat-card stat-warning">
+          <div class="stat-label">Ditunda CAB</div>
+          <div class="stat-value" id="statDitunda">0</div>
+          <div class="stat-hint">Dijadwalkan ke rilis mendatang</div>
+        </div>
+        <div class="stat-card stat-danger">
+          <div class="stat-label">Ditolak CAB</div>
+          <div class="stat-value" id="statDitolak">0</div>
+          <div class="stat-hint">Tidak memenuhi kelayakan</div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN DISTRIBUSI RAGAM PEMELIHARAAN -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <h2>Distribusi Jenis Perubahan (4 Ragam Pemeliharaan)</h2>
+          <button type="button" class="btn btn-sm btn-light" id="btnResetData" title="Kembalikan data contoh awal SIFIN v1.3.0">Reset Data Awal</button>
+        </div>
+        <div class="card-body">
+          <div class="bars-grid" id="typeChart"></div>
+        </div>
+      </div>
+
+      <!-- FILTER & TABEL CRF -->
+      <div class="card">
+        <div class="card-body">
+          <div class="filter-bar">
+            <input type="text" id="filterSearch" class="input-control" placeholder="Cari Nomor CR, judul, atau pemohon...">
+            <select id="filterJenis" class="input-control">
+              <option value="">— Semua Jenis Perubahan —</option>
+              <option value="Corrective">Corrective</option>
+              <option value="Adaptive">Adaptive</option>
+              <option value="Perfective">Perfective</option>
+              <option value="Preventive">Preventive</option>
+            </select>
+            <select id="filterPrioritas" class="input-control">
+              <option value="">— Semua Prioritas —</option>
+              <option value="Kritis">Kritis</option>
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+            <select id="filterCab" class="input-control">
+              <option value="">— Semua Keputusan CAB —</option>
+              <option value="Diterima">Diterima</option>
+              <option value="Ditunda">Ditunda</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+            <button type="button" class="btn btn-light" id="btnResetFilter">Reset</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Nomor CR</th>
+                  <th>Tanggal</th>
+                  <th>Judul Perubahan &amp; Pemohon</th>
+                  <th>Jenis</th>
+                  <th>Prioritas</th>
+                  <th>Target Versi</th>
+                  <th>Keputusan CAB</th>
+                  <th style="width:205px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="crTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALUR CHANGE REQUEST MANAGEMENT -->
+      <div class="workflow-box">
+        <div class="workflow-title">Alur Pengelolaan Permintaan Perubahan (Change Request Management — Bab IV)</div>
+        <div class="workflow-steps">
+          <div class="wf-step"><span>1</span> Pengajuan CRF</div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step"><span>2</span> Analisis Dampak</div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step"><span>3</span> Persetujuan CAB</div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step"><span>4</span> Implementasi &amp; Uji</div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step"><span>5</span> Pelepasan (SemVer)</div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step"><span>6</span> Penutupan &amp; Log</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: FORMULIR PERMINTAAN PERUBAHAN (CRF — SLIDE 10)        -->
+    <!-- ============================================================ -->
+    <section id="tab-form" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1 id="formPageTitle">Pengajuan Change Request Baru</h1>
+          <p class="text-muted">Struktur formulir sesuai standar RPL Pertemuan 14 (Slide 10 &amp; Bab IV.4.2 Laporan Kelompok 3).</p>
+        </div>
+        <button type="button" class="btn btn-light" id="btnBackToList">&larr; Kembali ke Daftar</button>
+      </div>
+
+      <div class="card card-accent crf-card">
+        <div class="card-header">
+          <h2>Formulir Permintaan Perubahan</h2>
+          <span class="crf-subtitle">Sistem Informasi Inventaris (SIFIN)</span>
+        </div>
+        <div class="card-body">
+          <form id="crfForm" class="crf-form">
+            <input type="hidden" id="editId" value="">
+
+            <div class="form-row">
+              <label for="nomor_cr" class="form-label">Nomor CR <span class="req">*</span></label>
+              <div class="form-field">
+                <input type="text" id="nomor_cr" class="input-control" placeholder="CR-2026-XXX" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="tanggal_pengajuan" class="form-label">Tanggal Pengajuan <span class="req">*</span></label>
+              <div class="form-field">
+                <input type="date" id="tanggal_pengajuan" class="input-control" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="nama_pemohon" class="form-label">Nama Pemohon <span class="req">*</span></label>
+              <div class="form-field">
+                <input type="text" id="nama_pemohon" class="input-control" placeholder="Nama &amp; unit kerja (mis. Nurma Riska Alivia — Tim Pengembang SIFIN)" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="judul_perubahan" class="form-label">Judul Perubahan <span class="req">*</span></label>
+              <div class="form-field">
+                <input type="text" id="judul_perubahan" class="input-control" placeholder="Ringkasan singkat perubahan" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="jenis_perubahan" class="form-label">Jenis Perubahan <span class="req">*</span></label>
+              <div class="form-field">
+                <select id="jenis_perubahan" class="input-control" required>
+                  <option value="">— Pilih jenis —</option>
+                  <option value="Corrective">Corrective (Korektif — Perbaikan bug/kesalahan)</option>
+                  <option value="Adaptive">Adaptive (Adaptif — Penyesuaian lingkungan teknis)</option>
+                  <option value="Perfective">Perfective (Perfektif — Penambahan/peningkatan fitur)</option>
+                  <option value="Preventive">Preventive (Preventif — Pencegahan risiko/keamanan)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="deskripsi_perubahan" class="form-label">Deskripsi Perubahan <span class="req">*</span></label>
+              <div class="form-field">
+                <textarea id="deskripsi_perubahan" rows="4" class="input-control" placeholder="Apa yang ingin diubah dan mengapa..." required></textarea>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="analisis_dampak" class="form-label">Analisis Dampak <span class="req">*</span></label>
+              <div class="form-field">
+                <textarea id="analisis_dampak" rows="5" class="input-control" placeholder="Dampak teknis, biaya, waktu, risiko..." required></textarea>
+                <div class="field-hint">Tip: Uraikan dampak teknis (controller/model/database), estimasi waktu &amp; biaya, serta mitigasi risiko.</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="prioritas" class="form-label">Prioritas <span class="req">*</span></label>
+              <div class="form-field form-grid-2">
+                <select id="prioritas" class="input-control" required>
+                  <option value="">— Pilih prioritas —</option>
+                  <option value="Rendah">Rendah</option>
+                  <option value="Sedang">Sedang</option>
+                  <option value="Tinggi">Tinggi</option>
+                  <option value="Kritis">Kritis</option>
+                </select>
+                <input type="text" id="target_versi" class="input-control" placeholder="Target SemVer (mis. v1.3.1 / v2.0.0)" value="v1.3.1">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <span class="form-label">Keputusan CAB <span class="req">*</span></span>
+              <div class="form-field radio-group">
+                <label class="radio-item">
+                  <input type="radio" name="keputusan_cab" value="Diterima" required>
+                  <span>Diterima</span>
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="keputusan_cab" value="Ditolak" required>
+                  <span>Ditolak</span>
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="keputusan_cab" value="Ditunda" checked required>
+                  <span>Ditunda</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="catatan_cab" class="form-label">Catatan CAB</label>
+              <div class="form-field">
+                <textarea id="catatan_cab" rows="3" class="input-control" placeholder="Alasan keputusan..."></textarea>
+              </div>
+            </div>
+
+            <div class="form-row" id="syncLogRow">
+              <span class="form-label">Integrasi Log</span>
+              <div class="form-field">
+                <label class="checkbox-item">
+                  <input type="checkbox" id="sync_maintenance" checked>
+                  <span>Catat otomatis ke <strong>Maintenance Log</strong> apabila Keputusan CAB adalah <strong>Diterima</strong></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-light" id="btnCancelForm">Batal</button>
+              <button type="submit" class="btn btn-primary" id="btnSubmitForm">Simpan Formulir CRF</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: MAINTENANCE LOG & RIWAYAT VERSI (SEMVER)              -->
+    <!-- ============================================================ -->
+    <section id="tab-maintenance" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1>Maintenance Log &amp; Riwayat Versi (SemVer)</h1>
+          <p class="text-muted">Catatan aktivitas pemeliharaan (Corrective, Adaptive, Perfective, Preventive) dan jejak rilis SIFIN.</p>
+        </div>
+      </div>
+
+      <div class="card card-accent" style="margin-bottom:24px;">
+        <div class="card-header">
+          <h2>Tambah Catatan Maintenance Log</h2>
+        </div>
+        <div class="card-body">
+          <form id="logForm" class="log-form-grid">
+            <div>
+              <label class="small-label" for="log_tanggal">Tanggal *</label>
+              <input type="date" id="log_tanggal" class="input-control" required>
+            </div>
+            <div>
+              <label class="small-label" for="log_jenis">Jenis Pemeliharaan *</label>
+              <select id="log_jenis" class="input-control" required>
+                <option value="Corrective">Corrective</option>
+                <option value="Adaptive">Adaptive</option>
+                <option value="Perfective" selected>Perfective</option>
+                <option value="Preventive">Preventive</option>
+              </select>
+            </div>
+            <div>
+              <label class="small-label" for="log_pelaku">Pelaku *</label>
+              <input type="text" id="log_pelaku" class="input-control" placeholder="mis. Nurma (Dev)" required>
+            </div>
+            <div>
+              <label class="small-label" for="log_versi">Versi SemVer *</label>
+              <input type="text" id="log_versi" class="input-control" value="v1.3.0" required>
+            </div>
+            <div>
+              <label class="small-label" for="log_cr">Referensi CR</label>
+              <select id="log_cr" class="input-control"></select>
+            </div>
+            <div class="log-desc-col">
+              <label class="small-label" for="log_deskripsi">Deskripsi Aktivitas Pemeliharaan *</label>
+              <input type="text" id="log_deskripsi" class="input-control" placeholder="Uraian perbaikan/penyesuaian/fitur yang dikerjakan..." required>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">+ Simpan Log</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header">
+          <h2>Catatan Pemeliharaan SIFIN (Maintenance Log)</h2>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Jenis</th>
+                  <th>Deskripsi Aktivitas Pemeliharaan</th>
+                  <th>Pelaku</th>
+                  <th>Versi</th>
+                  <th>Ref CR</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Riwayat Versi Sistem Informasi Inventaris (SIFIN) — Semantic Versioning</h2>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Versi</th>
+                  <th>Jenis Rilis</th>
+                  <th>Tanggal</th>
+                  <th>Deskripsi Perubahan Utama</th>
+                </tr>
+              </thead>
+              <tbody id="versionTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: DOKUMEN RILIS v1.3.0 (CHANGELOG, CHECKLIST, ROLLBACK) -->
+    <!-- ============================================================ -->
+    <section id="tab-rilis" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1>Dokumen Pelepasan SIFIN v1.3.0</h1>
+          <p class="text-muted">Release Notes (CHANGELOG), Deployment Checklist interaktif, dan Rollback Plan sesuai Bab III Laporan Kelompok 3.</p>
+        </div>
+      </div>
+
+      <div class="release-grid">
+        <div class="card card-accent">
+          <div class="card-header">
+            <h2>Release Notes / CHANGELOG v1.3.0</h2>
+            <span class="badge badge-type-perfective">Minor Release</span>
+          </div>
+          <div class="card-body">
+            <p class="meta-line"><strong>Tanggal Rilis:</strong> 11 Desember 2026 &nbsp;|&nbsp; <strong>Strategi:</strong> Phased Release (Bertahap)</p>
+            <h3 class="sub-heading">Fitur Baru</h3>
+            <ul class="clean-list">
+              <li>Halaman pratinjau <code>lihatlaporan.php</code> pada modul Data Barang, Data Kategori, dan Barang Masuk.</li>
+              <li>Menu Laporan terpusat melalui <code>Laporan.php</code> dan <code>LaporanModel.php</code> untuk rekapitulasi Barang &amp; Kategori.</li>
+              <li>Integrasi pustaka <strong>FPDF v1.9</strong> (<code>app/fpdf19</code>) untuk pencetakan laporan inventaris siap PDF.</li>
+            </ul>
+            <h3 class="sub-heading">Perbaikan Bug</h3>
+            <ul class="clean-list">
+              <li>Perbaikan tampilan tabel pratinjau laporan dengan <code>paper.css</code> agar kolom tidak terpotong saat dicetak.</li>
+              <li>Penyelarasan kueri JOIN tabel <code>barang</code> dengan <code>kategori</code>, <code>lokasi</code>, dan <code>supplier</code>.</li>
+            </ul>
+            <div class="note-box">
+              <strong>Kompatibilitas:</strong> Non-breaking change — tidak mengubah skema 15 tabel inti database <code>sifin</code>. Data dari <code>v1.2.1</code> langsung kompatibel.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Rollback Plan v1.3.0</h2>
+            <span class="badge badge-cab-ditolak">Batas Maks. 30 Menit</span>
+          </div>
+          <div class="card-body">
+            <h3 class="sub-heading">Pemicu Rollback</h3>
+            <p class="small-text">Fatal error (HTTP 500 / layar putih) saat membuka menu Laporan atau generate PDF, kegagalan koneksi PDO ke database <code>sifin</code>, atau kegagalan verifikasi fungsional &gt; 5% skenario uji.</p>
+            <h3 class="sub-heading">Langkah Pemulihan</h3>
+            <ol class="clean-list">
+              <li>Aktifkan halaman pemeliharaan (<code>public/blank.html</code>) untuk menghentikan sementara akses pengguna.</li>
+              <li>Pulihkan berkas kode sumber versi <code>v1.2.1</code> dari direktori cadangan.</li>
+              <li>Lakukan restore salinan database <code>sifin.sql</code> sebelum rilis bila terjadi perubahan data.</li>
+              <li>Jalankan pengujian cepat pada fitur Login dan CRUD dasar.</li>
+              <li>Umumkan kepada pengguna bahwa sistem kembali beroperasi pada <code>v1.2.1</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:24px;">
+        <div class="card-header">
+          <h2>Deployment Checklist v1.3.0</h2>
+          <span class="crf-subtitle" id="checklistProgress">7 / 7 Selesai</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:50px;">No</th>
+                  <th>Langkah Penerapan</th>
+                  <th style="width:160px;">PIC</th>
+                  <th style="width:130px;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="checklistTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- MODAL DETAIL & CETAK FORMULIR CRF                            -->
+  <!-- ============================================================ -->
+  <div id="printModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+    <div class="modal-box">
+      <div class="modal-toolbar no-print">
+        <strong id="printModalTitle">Pratinjau Dokumen CRF</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintDoc">Cetak / Simpan PDF</button>
+          <button type="button" class="btn btn-light btn-sm" id="btnCloseModal">Tutup</button>
+        </div>
+      </div>
+      <div id="printSheetContainer" class="print-sheet-wrap"></div>
+    </div>
+  </div>
+
+  <!-- AREA KHUSUS CETAK -->
+  <div id="printOnlyArea" class="print-only"></div>
+
+  <!-- FOOTER -->
+  <footer class="footer no-print">
+    <div class="container footer-inner">
+      <div>
+        <strong>Kelompok 3 — Rekayasa Perangkat Lunak (Pertemuan 14)</strong><br>
+        Arib Alfakhri (2501141001) &bull; Surya Adi Pratama (2501143006) &bull; Nurma Riska Alivia (2501142003) &bull; Rida Putri Aulia (2501142001)
+      </div>
+      <div class="footer-right">
+        Prodi D3 Manajemen Informatika (PSDKU Pelalawan)<br>
+        Politeknik Negeri Padang &bull; Dosen Pembimbing: Fajar Sidqi, S.Kom., M.Kom
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
